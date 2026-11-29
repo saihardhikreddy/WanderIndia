@@ -7,8 +7,13 @@ def sanitize_input(text: str, default: str = "", max_len: int = 100) -> str:
     """Sanitize user text input by stripping control characters and bounding length."""
     if not text:
         return default
-    cleaned = re.sub(r"[\r\n\t]+", " ", str(text)).strip()
-    return cleaned[:max_len] if cleaned else default
+    # Every C0 control character and DEL, not just \r \n \t: a NUL or an escape character
+    # pasted into the destination used to pass through into the prompt, the map query and
+    # the saved trip history.
+    cleaned = re.sub(r"[\x00-\x1f\x7f]+", " ", str(text)).strip()
+    # Cut first, then strip again, so a cut that lands on a space leaves no trailing blank.
+    cleaned = cleaned[:max_len].rstrip()
+    return cleaned if cleaned else default
 
 
 def validate_budget(budget_str: str, default: int = 10000, min_val: int = 1000, max_val: int = 1000000) -> int:

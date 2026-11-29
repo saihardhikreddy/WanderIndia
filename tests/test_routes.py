@@ -45,6 +45,13 @@ def test_sanitize_input():
     assert len(sanitize_input("a" * 200, max_len=50)) == 50
 
 
+def test_sanitize_input_drops_every_control_character():
+    assert sanitize_input("Goa\x00\x1b[31m\x7f") == "Goa [31m"
+    assert sanitize_input("\x00\x07", default="fallback") == "fallback"
+    # A cut that ends on a space does not leave it behind.
+    assert sanitize_input("New Delhi", max_len=4) == "New"
+
+
 def test_validate_budget():
     """Verify budget parsing and clamping."""
     assert validate_budget("₹15,000") == 15000
