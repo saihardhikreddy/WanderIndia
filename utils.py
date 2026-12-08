@@ -51,6 +51,10 @@ class _ItinerarySanitizer(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.out = []
         self.skip = 0  # depth inside a DROP_CONTENT element
+        # Elements opened and not yet closed. The reply goes inside the page's own
+        # <div class="ai-content">, so a stray </div> from the model closed that wrapper (and the
+        # card around it), and an unclosed <div> or <table> swallowed the booking panel below it.
+        self.open = []
 
     def handle_starttag(self, tag, attrs):
         if tag in DROP_CONTENT:
@@ -61,6 +65,8 @@ class _ItinerarySanitizer(HTMLParser):
         kept = "".join(f' {name}="{escape(value or "", quote=True)}"' for name, value in attrs
                        if name in ALLOWED_ATTRS and not (name == "style" and UNSAFE_STYLE.search(value or "")))
         self.out.append(f"<{tag}{kept}>")
+        if tag not in VOID_TAGS:
+            self.open.append(tag)
 
     def handle_startendtag(self, tag, attrs):
         if tag in VOID_TAGS:
@@ -70,8 +76,19 @@ class _ItinerarySanitizer(HTMLParser):
         if tag in DROP_CONTENT:
             self.skip = max(0, self.skip - 1)
             return
-        if not self.skip and tag in ALLOWED_TAGS and tag not in VOID_TAGS:
-            self.out.append(f"</{tag}>")
+        if self.skip or tag not in ALLOWED_TAGS or tag in VOID_TAGS or tag not in self.open:
+            return  # an end tag with nothing of ours to close is dropped
+        # Close what was left open inside it too, as a browser would.
+        while self.open:
+            inner = self.open.pop()
+            self.out.append(f"</{inner}>")
+            if inner == tag:
+                break
+
+    def close(self):
+        super().close()
+        while self.open:
+            self.out.append(f"</{self.open.pop()}>")
 
     def handle_data(self, data):
         if not self.skip:

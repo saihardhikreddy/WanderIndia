@@ -416,6 +416,20 @@ def test_itinerary_html_keeps_layout_and_drops_scripts():
     assert sanitize_itinerary_html(None) == ""
 
 
+def test_itinerary_html_cannot_break_out_of_its_container():
+    from utils import sanitize_itinerary_html
+
+    # A stray </div> would close the page's ai-content wrapper; an unclosed tag would swallow
+    # the booking panel after it.
+    assert sanitize_itinerary_html("<p>Day 1</p></div></div><p>Day 2</p>") == "<p>Day 1</p><p>Day 2</p>"
+    assert sanitize_itinerary_html("<div><h2>Day 1</h2><table><tr><td>Fort") == \
+        "<div><h2>Day 1</h2><table><tr><td>Fort</td></tr></table></div>"
+    # Closing an outer element closes what was left open inside it.
+    assert sanitize_itinerary_html("<div><ul><li>Fort</div><p>x</p>") == \
+        "<div><ul><li>Fort</li></ul></div><p>x</p>"
+    assert sanitize_itinerary_html("<p>a<br>b<hr></p>") == "<p>a<br>b<hr></p>"
+
+
 def test_generated_itinerary_is_sanitised(client, monkeypatch, tmp_path):
     import main
 
