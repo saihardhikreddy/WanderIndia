@@ -43,7 +43,9 @@ VOID_TAGS = {"hr", "br"}
 ALLOWED_ATTRS = {"style", "class"}
 # Whole elements whose content must not reach the page at all, not even as text.
 DROP_CONTENT = {"script", "style", "iframe", "object", "embed", "noscript", "template", "svg", "math"}
-UNSAFE_STYLE = re.compile(r"url\s*\(|expression\s*\(|javascript:|@import|behavior\s*:", re.I)
+# A backslash is a CSS escape: "\75 rl(https://evil/x)" is read by the browser as url(...), which the
+# plain-text checks never saw. The layout styles the prompt asks for never need one.
+UNSAFE_STYLE = re.compile(r"url\s*\(|expression\s*\(|javascript:|@import|behavior\s*:|\\", re.I)
 
 
 class _ItinerarySanitizer(HTMLParser):

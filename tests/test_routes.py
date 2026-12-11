@@ -416,6 +416,16 @@ def test_itinerary_html_keeps_layout_and_drops_scripts():
     assert sanitize_itinerary_html(None) == ""
 
 
+def test_itinerary_html_drops_styles_with_css_escapes():
+    from utils import sanitize_itinerary_html
+
+    # "\75 rl(" is url( spelled with a CSS escape; the browser fetches it like any url().
+    out = sanitize_itinerary_html('<p style="background:\\75 rl(https://evil/x)">Lunch</p>')
+    assert out == "<p>Lunch</p>", out
+    out = sanitize_itinerary_html('<p style="color:#60a5fa; margin: 4px">Lunch</p>')
+    assert out == '<p style="color:#60a5fa; margin: 4px">Lunch</p>', out
+
+
 def test_itinerary_html_cannot_break_out_of_its_container():
     from utils import sanitize_itinerary_html
 
