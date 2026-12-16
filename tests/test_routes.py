@@ -52,6 +52,14 @@ def test_sanitize_input_drops_every_control_character():
     assert sanitize_input("New Delhi", max_len=4) == "New"
 
 
+def test_sanitize_input_drops_c1_controls_and_bidi_overrides():
+    assert sanitize_input("\u202eaoG\u202c") == "aoG"
+    assert sanitize_input("Ooty\x85Kodaikanal") == "Ooty Kodaikanal"
+    assert sanitize_input("\u2067Hampi\u2069") == "Hampi"
+    # Ordinary non-ASCII text is kept.
+    assert sanitize_input("Kochi \u0c15\u0c4a\u0c1a\u0c4d\u0c1a\u0c3f é") == "Kochi \u0c15\u0c4a\u0c1a\u0c4d\u0c1a\u0c3f é"
+
+
 def test_validate_budget():
     """Verify budget parsing and clamping."""
     assert validate_budget("₹15,000") == 15000

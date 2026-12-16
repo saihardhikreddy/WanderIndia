@@ -9,8 +9,10 @@ def sanitize_input(text: str, default: str = "", max_len: int = 100) -> str:
         return default
     # Every C0 control character and DEL, not just \r \n \t: a NUL or an escape character
     # pasted into the destination used to pass through into the prompt, the map query and
-    # the saved trip history.
-    cleaned = re.sub(r"[\x00-\x1f\x7f]+", " ", str(text)).strip()
+    # the saved trip history. The C1 controls (U+0080-U+009F) and the bidi overrides and
+    # isolates go too: "\u202eaoG" displays as "Goa" in the history but is sent to the
+    # model and the map search as something else.
+    cleaned = re.sub(r"[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]+", " ", str(text)).strip()
     # Cut first, then strip again, so a cut that lands on a space leaves no trailing blank.
     cleaned = cleaned[:max_len].rstrip()
     return cleaned if cleaned else default
