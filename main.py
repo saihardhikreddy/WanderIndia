@@ -426,19 +426,24 @@ def on_the_go():
 MAX_PITSTOPS = 15
 
 
-def parse_place_list(text, limit=MAX_PITSTOPS):
+def parse_place_list(text, limit=MAX_PITSTOPS, exclude=()):
     """Place names from the model's reply, in order, without duplicates.
+
+    Names in `exclude` (the trip's own start and end, which the prompt asks the model to leave
+    out but it often lists anyway) are dropped, ignoring case. So is a lead-in such as "Here are
+    15 stops:", which used to show up as the first stop.
 
     The prompt asks for a comma-separated list, but models often answer with one numbered or
     bulleted name per line ("1. Lonavala"), which used to come back as a single long "stop"
     with the numbers in it. Apostrophes were also stripped out of names ("Lion's" -> "Lions").
     """
-    names, seen = [], set()
+    names, seen = [], {e.strip().lower() for e in exclude if e}
     # Split on commas, semicolons and newlines, and also before an inline "2." or "3)" marker,
     # so a reply that numbers every place on one line ("1. Lonavala 2. Pune 3. Khandala") is not
     # read as a single stop. The leading marker of the first item is stripped below.
     for part in re.split(r"[,\n;]+|\s+(?=\d+[.)]\s)", text or ""):
         name = re.sub(r"^\s*(?:\d+[.)]|[-*•])\s*", "", part)   # "1." / "2)" / "-" / "•"
+        name = name.rpartition(":")[2]                          # "Here are the stops: Lonavala"
         name = name.strip().strip('"“”`').strip()
         name = re.sub(r"^'|'$", "", name).strip().rstrip(".")
         if name and name.lower() not in seen:
@@ -471,7 +476,7 @@ def get_pitstops():
         Return ONLY a comma-separated list of the 15 names, with no extra text."""
         
         completion = groq_client.chat.completions.create(model=GROQ_MODEL, messages=[{"role": "user", "content": prompt}], temperature=0.1)
-        places = parse_place_list(completion.choices[0].message.content)
+        places = parse_place_list(completion.choices[0].message.content, exclude=(source, destination))
         
         return jsonify({"success": True, "stops": places})
     except Exception as e:

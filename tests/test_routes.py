@@ -330,6 +330,14 @@ def test_place_list_from_one_line_of_numbered_names():
     assert parse_place_list("Sector 17 Plaza, Elante Mall") == ["Sector 17 Plaza", "Elante Mall"]
 
 
+def test_place_list_drops_the_lead_in_and_the_trip_ends():
+    from main import parse_place_list
+
+    reply = "Here are 15 stops on the way:\n1. pune\n2. Lonavala\n3. Satara\n4. GOA"
+    assert parse_place_list(reply, exclude=("Pune", "Goa")) == ["Lonavala", "Satara"]
+    assert parse_place_list("Stops: Lonavala, Satara") == ["Lonavala", "Satara"]
+
+
 def test_place_list_is_capped_and_handles_nothing():
     from main import parse_place_list
 
