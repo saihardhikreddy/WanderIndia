@@ -509,3 +509,17 @@ def test_each_place_keeps_its_own_pitch_when_one_is_missing(monkeypatch):
     assert options[0]["weather"] == "Climate: Dry | Temp: 20°C to 30°C"
     assert options[1]["pitch"] == "✨ Vibe: Goa vibe • 🏛️ Must-See: fort • 🍛 Local Bite: dosa"
     assert options[2]["pitch"].startswith("✨ Vibe: Ooty vibe")  # indented reply
+
+
+def test_option_labels_in_any_case_numbered_or_bracketed_are_read():
+    """A reply with "Destination 1:" or a bracketed name used to parse as nothing, so the user got the fallback list."""
+    from main import parse_options
+
+    reply = ("Destination 1: [Hampi]\nWhy:\n✨ Vibe: ruins\nWeather: Dry\n"
+             "2. DESTINATION: Goa\nWHY:\n✨ Vibe: beach\nWEATHER: Humid\n"
+             "destination #3: Ooty, Tamil Nadu\nwhy: ✨ Vibe: hills\nweather: Cool\n")
+    assert parse_options(reply) == [
+        ("Hampi", ["✨ Vibe: ruins"], "Dry"),
+        ("Goa", ["✨ Vibe: beach"], "Humid"),
+        ("Ooty, Tamil Nadu", ["✨ Vibe: hills"], "Cool"),
+    ]

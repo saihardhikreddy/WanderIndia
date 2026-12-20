@@ -126,15 +126,21 @@ def parse_options(text):
     Each destination's WHY and WEATHER are read from its own block. They used to be three
     separate lists matched up by position, so when the model left out one place's WHY, every
     later place got the pitch written for the one before it. Indented lines (the prompt
-    itself is indented) are fine too."""
+    itself is indented) are fine too.
+
+    The labels are read in any case and may be numbered ("Destination 2:", "1. DESTINATION:"),
+    and a name the model left in the template's brackets ("[Jaipur]") loses them. Those replies
+    used to parse as no destinations at all, so the user got the fallback list instead."""
     out = []
-    for block in re.split(r"^[ \t]*DESTINATION:", text, flags=re.M)[1:]:
+    for block in re.split(r"^[ \t]*(?:\d+[.)][ \t]*)?DESTINATION(?:[ \t]*#?\d+)?[ \t]*:", text,
+                          flags=re.M | re.I)[1:]:
         lines = [ln.strip() for ln in block.splitlines()]
-        destination, why, weather, section = lines[0], [], "", None
+        destination, why, weather, section = lines[0].strip("[] "), [], "", None
         for ln in lines[1:]:
-            if ln.startswith("WHY:"):
+            label = ln[:8].upper()
+            if label.startswith("WHY:"):
                 section, ln = "why", ln[4:].strip()
-            elif ln.startswith("WEATHER:"):
+            elif label == "WEATHER:":
                 section, weather = "weather", ln[8:].strip()
                 continue
             if ln and section == "why":
