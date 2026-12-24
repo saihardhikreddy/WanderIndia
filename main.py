@@ -78,8 +78,10 @@ def save_trip(trip_data):
         os.replace(tmp, DATABASE_FILE)
 
 def get_user_trips(email):
+    # A hand-edited or damaged file can hold entries that aren't trip objects (null, a string);
+    # t.get() on one made /history and /revisit_trip fail with a 500 for every user.
     all_trips = load_trips()
-    return [t for t in all_trips if t.get('user_email') == email]
+    return [t for t in all_trips if isinstance(t, dict) and t.get('user_email') == email]
 
 # ==========================================
 # PHOTOS
@@ -414,10 +416,12 @@ def revisit_trip():
     trips = get_user_trips(session.get('user_email'))
     for t in trips:
         if t.get('created_at') == created_at and t.get('itinerary_html'):
+            # A trip saved without a source or destination used to raise KeyError here (a 500).
+            source, destination = t.get('source', ''), t.get('destination', 'Destination')
             session['current_trip'] = {
-                "source": t['source'], "destination": t['destination'], "created_at": created_at
+                "source": source, "destination": destination, "created_at": created_at
             }
-            return render_template('itinerary.html', destination=t['destination'], source=t['source'], images=t.get('images', []), itinerary_html=sanitize_itinerary_html(t['itinerary_html']), geoapify_key=GEOAPIFY_KEY)  # trips saved before sanitising
+            return render_template('itinerary.html', destination=destination, source=source, images=t.get('images', []), itinerary_html=sanitize_itinerary_html(t['itinerary_html']), geoapify_key=GEOAPIFY_KEY)  # trips saved before sanitising
             
     return redirect(url_for('history'))
 

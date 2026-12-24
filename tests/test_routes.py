@@ -472,6 +472,24 @@ def test_generated_itinerary_is_sanitised(client, monkeypatch, tmp_path):
     assert "alert(1)" not in main.load_trips()[0]["itinerary_html"]
 
 
+def test_history_skips_entries_that_are_not_trips(client, monkeypatch, tmp_path):
+    import json
+    import main
+
+    db = tmp_path / "history.json"
+    db.write_text(json.dumps([None, "junk", 7, {"user_email": "a@b.c", "destination": "Goa",
+                                                 "created_at": "t1", "itinerary_html": "<p>Day 1</p>"}]),
+                  encoding="utf-8")
+    monkeypatch.setattr(main, "DATABASE_FILE", str(db))
+    assert [t["destination"] for t in main.get_user_trips("a@b.c")] == ["Goa"]
+    client.post("/normal-login", data={"email": "a@b.c"})
+    assert client.get("/history").status_code == 200
+    # This saved trip has no "source"; revisiting it used to raise KeyError.
+    response = client.post("/revisit_trip", data={"created_at": "t1"})
+    assert response.status_code == 200
+    assert b"Day 1" in response.data
+
+
 def test_trips_saved_at_the_same_time_are_all_kept(tmp_path, monkeypatch):
     """Concurrent requests each read, append and rewrite the file; none may be lost."""
     import threading
