@@ -321,6 +321,13 @@ def test_place_list_from_numbered_or_bulleted_lines():
     assert parse_place_list(reply) == ["Lonavala", "Khandala", "Karla Caves", "Imagica"]
 
 
+def test_place_list_drops_markdown_emphasis():
+    from main import parse_place_list
+
+    reply = "**Stops:** Pune\n1. **Lonavala**\n* **Karla Caves**\n- _Khandala_"
+    assert parse_place_list(reply) == ["Pune", "Lonavala", "Karla Caves", "Khandala"]
+
+
 def test_place_list_from_one_line_of_numbered_names():
     from main import parse_place_list
 

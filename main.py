@@ -446,6 +446,8 @@ def parse_place_list(text, limit=MAX_PITSTOPS, exclude=()):
     The prompt asks for a comma-separated list, but models often answer with one numbered or
     bulleted name per line ("1. Lonavala"), which used to come back as a single long "stop"
     with the numbers in it. Apostrophes were also stripped out of names ("Lion's" -> "Lions").
+    Markdown emphasis ("1. **Lonavala**", "**Stops:** Pune") came through as "*Lonavala**"
+    and "** Pune", asterisks and all, on the map's pit-stop list.
     """
     names, seen = [], {e.strip().lower() for e in exclude if e}
     # Split on commas, semicolons and newlines, and also before an inline "2." or "3)" marker,
@@ -454,7 +456,7 @@ def parse_place_list(text, limit=MAX_PITSTOPS, exclude=()):
     for part in re.split(r"[,\n;]+|\s+(?=\d+[.)]\s)", text or ""):
         name = re.sub(r"^\s*(?:\d+[.)]|[-*•])\s*", "", part)   # "1." / "2)" / "-" / "•"
         name = name.rpartition(":")[2]                          # "Here are the stops: Lonavala"
-        name = name.strip().strip('"“”`').strip()
+        name = name.strip().strip('"“”`*_').strip()                # also markdown **bold** / _italics_
         name = re.sub(r"^'|'$", "", name).strip().rstrip(".")
         if name and name.lower() not in seen:
             seen.add(name.lower())
