@@ -393,8 +393,11 @@ def generate_itinerary():
     }
     save_trip(new_trip)
 
+    # Keep the rest of the trip form (dates, cuisine, plan or recommend): going back to the
+    # options and picking another one used to save a trip with no dates, as "recommend", and
+    # planned for the default cuisine.
     session['current_trip'] = {
-        "source": source, "destination": destination, "budget": budget, "vibe": vibe,
+        **trip_data, "source": source, "destination": destination, "budget": budget, "vibe": vibe,
         "duration": num_days, "created_at": created_at
     }
 

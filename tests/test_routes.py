@@ -388,6 +388,31 @@ def test_itinerary_prompt_uses_the_trip_dates(client, monkeypatch, tmp_path):
         assert sess["current_trip"]["duration"] == 5
 
 
+def test_second_option_keeps_the_trip_dates_and_mode(client, monkeypatch, tmp_path):
+    import json
+
+    import main
+
+    monkeypatch.setattr(main, "groq_client", _fake_groq("<p>Day 1</p>"))
+    monkeypatch.setattr(main, "unsplash_images", lambda *a, **k: [])
+    monkeypatch.setattr(main, "DATABASE_FILE", str(tmp_path / "history.json"))
+    with client.session_transaction() as sess:
+        sess["logged_in"] = True
+        sess["user_email"] = "a@b.c"
+        sess["current_trip"] = {"source": "Pune", "start_date": "2026-12-20", "end_date": "2026-12-21",
+                                "action": "plan", "cuisine": "Seafood", "budget": "20000"}
+    # Pick one option, go back to the list and pick another.
+    for place in ("Goa", "Gokarna"):
+        assert client.post("/generate_itinerary", data={"selected_destination": place}).status_code == 200
+    saved = json.loads((tmp_path / "history.json").read_text(encoding="utf-8"))
+    assert [t["destination"] for t in saved] == ["Goa", "Gokarna"]
+    for trip in saved:
+        assert (trip["start_date"], trip["end_date"], trip["mode"]) == ("2026-12-20", "2026-12-21", "plan")
+    with client.session_transaction() as sess:
+        assert sess["current_trip"]["cuisine"] == "Seafood"
+        assert sess["current_trip"]["destination"] == "Gokarna"
+
+
 def _fake_groq(reply):
     class FakeCompletions:
         def create(self, model, messages, **kw):
