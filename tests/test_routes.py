@@ -474,6 +474,16 @@ def test_itinerary_html_drops_styles_with_css_escapes():
     assert out == '<p style="color:#60a5fa; margin: 4px">Lunch</p>', out
 
 
+def test_itinerary_html_drops_styles_that_lift_an_element_out_of_the_card():
+    from utils import sanitize_itinerary_html
+
+    for pos in ("fixed", "ABSOLUTE", "sticky"):
+        out = sanitize_itinerary_html(f'<div style="position : {pos}; inset: 0; z-index: 99">Book here</div>')
+        assert out == "<div>Book here</div>", out
+    out = sanitize_itinerary_html('<div style="position: relative">Day 1</div>')
+    assert out == '<div style="position: relative">Day 1</div>', out
+
+
 def test_itinerary_html_cannot_break_out_of_its_container():
     from utils import sanitize_itinerary_html
 

@@ -47,7 +47,10 @@ ALLOWED_ATTRS = {"style", "class"}
 DROP_CONTENT = {"script", "style", "iframe", "object", "embed", "noscript", "template", "svg", "math"}
 # A backslash is a CSS escape: "\75 rl(https://evil/x)" is read by the browser as url(...), which the
 # plain-text checks never saw. The layout styles the prompt asks for never need one.
-UNSAFE_STYLE = re.compile(r"url\s*\(|expression\s*\(|javascript:|@import|behavior\s*:|\\", re.I)
+# position: fixed/absolute/sticky lifts an element out of the itinerary card, so a reply could lay
+# a box over the whole page or over the booking buttons below it; the layout never positions anything.
+UNSAFE_STYLE = re.compile(r"url\s*\(|expression\s*\(|javascript:|@import|behavior\s*:|\\"
+                          r"|position\s*:\s*(?:fixed|absolute|sticky)", re.I)
 
 
 class _ItinerarySanitizer(HTMLParser):
